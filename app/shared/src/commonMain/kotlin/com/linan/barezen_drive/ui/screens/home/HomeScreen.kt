@@ -155,8 +155,10 @@ fun HomeScreen(
     }
 
     // Poll only while the screen is actually visible: STARTED/STOPPED bracket
-    // the loop, so backgrounding the app stops the 3s stats traffic instead
-    // of draining battery against a paused Activity.
+    // the loop, so backgrounding the app stops the stats traffic instead of
+    // draining battery against a paused Activity. Five seconds is the quietest
+    // tick that still makes the dashboard feel live; the server caches its own
+    // snapshot, so polling harder would not add detail.
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -173,7 +175,7 @@ fun HomeScreen(
                     statsUnavailable = true
                 }
                 latency = runCatching { repo.ping() }.getOrNull()
-                delay(3.seconds)
+                delay(5.seconds)
             }
         }
     }
