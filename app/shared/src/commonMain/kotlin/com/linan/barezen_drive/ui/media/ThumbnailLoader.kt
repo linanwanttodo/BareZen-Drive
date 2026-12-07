@@ -138,8 +138,24 @@ class ThumbnailLoader(private val repo: FilesRepository) {
      * any tile waiting on this id to retry now rather than on its own timer.
      */
     suspend fun markAvailable(fileId: String) {
-        _readyIds.update { it + fileId }
+        publishReady(fileId)
         mutex.withLock { missingAt.remove(fileId) }
+    }
+
+    /**
+     * Announces a cover without letting the set grow forever: a session that
+     * scrolls a six-figure library would otherwise keep one string per photo.
+     * The oldest id is dropped first; a tile that misses its event still has
+     * the loader's 60s negative-cache expiry and its own five-minute retry.
+     */
+    private fun publishReady(fileId: String) {
+        _readyIds.update { current ->
+            when {
+                fileId in current -> current
+                current.size < READY_ID_CAP -> current + fileId
+                else -> (current - current.first()) + fileId
+            }
+        }
     }
 
     /**
@@ -202,7 +218,7 @@ class ThumbnailLoader(private val repo: FilesRepository) {
         val bytesCost = bitmap.width * bitmap.height * 4
         // Announced outside the lock: the flow update runs collectors, and a
         // collector that reloads must not run while this mutex is held.
-        _readyIds.update { it + fileId }
+        publishReady(fileId)
         mutex.withLock {
             cache[fileId] = bitmap
             cacheBytes[fileId] = bytesCost
@@ -233,5 +249,8 @@ class ThumbnailLoader(private val repo: FilesRepository) {
          * uploaded seconds ago would keep its placeholder icon for minutes.
          */
         const val MISSING_TTL_MS = 60 * 1000L
+
+        /** Upper bound on announced cover ids kept for session-long viewers. */
+        const val READY_ID_CAP = 8_192
     }
 }

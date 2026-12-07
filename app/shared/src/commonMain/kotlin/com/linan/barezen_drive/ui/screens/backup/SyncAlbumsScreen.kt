@@ -1,5 +1,6 @@
 package com.linan.barezen_drive.ui.screens.backup
 
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +26,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -104,7 +104,7 @@ fun SyncAlbumsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(strings.backupAlbumsTitle) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

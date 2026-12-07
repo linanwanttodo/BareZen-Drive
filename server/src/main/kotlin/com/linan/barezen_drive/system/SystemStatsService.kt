@@ -9,18 +9,30 @@ import java.io.File
  * which is exactly what "server CPU/memory/network" means here). Disk comes
  * from the platform File API via the configured storage directory.
  *
- * CPU and network rates are deltas against the previous snapshot() call, so
- * they read ~0 when polled rarely and stabilize with regular polling.
+ * CPU and network rates are deltas between two samples. Those samples are
+ * cached for [MIN_INTERVAL_MS]: this used to be a per-request delta against
+ * whichever caller happened to poll last, so two clients polling on their own
+ * clocks made the dashboard read differently for each of them. One shared
+ * sample per interval fixes both the numbers and the /proc traffic.
  */
 object SystemStatsService {
+    private const val MIN_INTERVAL_MS = 2_000L
+
     @Volatile private var lastCpu: CpuSample? = null
     @Volatile private var lastNet: NetSample? = null
+    @Volatile private var cachedAt = 0L
+    @Volatile private var cachedDir: String? = null
+    @Volatile private var cached: ServerStatsDto? = null
 
     private data class CpuSample(val at: Long, val idle: Long, val total: Long)
     private data class NetSample(val at: Long, val rx: Long, val tx: Long)
 
+    @Synchronized
     fun snapshot(storageDir: String): ServerStatsDto {
         val now = System.currentTimeMillis()
+        cached?.let { previous ->
+            if (cachedDir == storageDir && now - cachedAt < MIN_INTERVAL_MS) return previous
+        }
         val cpuPercent = readCpuPercent(now)
         val (memTotal, memUsed) = readMemory()
         val (rxPerSec, txPerSec) = readNetRates(now)
@@ -38,7 +50,11 @@ object SystemStatsService {
             netRxBytesPerSec = rxPerSec,
             netTxBytesPerSec = txPerSec,
             uptimeSeconds = readUptime(),
-        )
+        ).also {
+            cached = it
+            cachedAt = now
+            cachedDir = storageDir
+        }
     }
 
     private fun readCpuPercent(now: Long): Double {

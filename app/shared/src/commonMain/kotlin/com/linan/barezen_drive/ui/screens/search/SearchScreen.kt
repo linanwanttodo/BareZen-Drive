@@ -1,5 +1,7 @@
 package com.linan.barezen_drive.ui.screens.search
 
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.imePadding
@@ -14,11 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -26,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,11 +31,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.linan.barezen_drive.platform.isImeVisible
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.linan.barezen_drive.core.dto.FileDto
 import com.linan.barezen_drive.data.repo.FilesRepository
@@ -47,7 +45,7 @@ import com.linan.barezen_drive.i18n.LocalStrings
 import com.linan.barezen_drive.ui.media.FileThumbnail
 import com.linan.barezen_drive.ui.media.ThumbnailLoader
 import com.linan.barezen_drive.ui.media.formatDateTime
-import com.linan.barezen_drive.ui.shell.BottomBarClearance
+import com.linan.barezen_drive.ui.shell.bottomBarClearance
 import com.linan.barezen_drive.ui.theme.LocalPanelAlpha
 import androidx.compose.foundation.layout.PaddingValues
 import com.linan.barezen_drive.ui.screens.files.formatFileSize
@@ -99,7 +97,7 @@ fun SearchScreen(
             },
             onFailure = { e ->
                 results = null
-                searchError = e.message?.takeIf { it.isNotBlank() } ?: I18n.strings.loadFailed
+                searchError = e.userMessage(I18n.strings.loadFailed)
             },
         )
         searching = false
@@ -112,7 +110,7 @@ fun SearchScreen(
         // painted over the wallpaper layer MainShell draws behind content.
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 // Transparent so the wallpaper layer MainShell paints behind
                 // this tab shows through; the default container color is
                 // opaque and renders as a hard band across the top.
@@ -179,7 +177,7 @@ fun SearchScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (imeVisible) 16.dp else BottomBarClearance)) {
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = if (imeVisible) 16.dp else bottomBarClearance())) {
                     itemsIndexed(shown, key = { _, f -> f.id }) { i, file ->
                         Row(
                             Modifier
@@ -196,17 +194,23 @@ fun SearchScreen(
                             FileThumbnail(file, thumbs, edge = 40.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(file.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                                Text(
+                                    file.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 Text(
                                     formatFileSize(file.size),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 formatDateTime(file.updatedAt),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -215,12 +219,4 @@ fun SearchScreen(
             }
         }
     }
-}
-
-private fun fileKindIcon(mime: String?): ImageVector = when {
-    mime == null -> Icons.Default.Description
-    mime.startsWith("image/") -> Icons.Default.Image
-    mime.startsWith("video/") -> Icons.Default.VideoFile
-    mime.startsWith("audio/") -> Icons.Default.AudioFile
-    else -> Icons.Default.Description
 }

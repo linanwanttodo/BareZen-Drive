@@ -1,5 +1,7 @@
 package com.linan.barezen_drive.ui.screens.evidence
 
+import com.linan.barezen_drive.ui.theme.LocalCodeFont
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +39,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -53,7 +54,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -165,7 +165,7 @@ fun EvidenceScreen(
         modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(strings.tabEvidence) },
                 navigationIcon = {
                     IconButton(onClick = onExit) {
@@ -454,7 +454,7 @@ fun EvidenceRecordingScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(if (isVideo) strings.evidenceVideo else strings.evidenceAudio) },
                 actions = {
                     TextButton(onClick = onLock) { Text(strings.evidenceLock) }
@@ -503,7 +503,7 @@ fun EvidenceRecordingScreen(
             Text(
                 formatElapsed(state.elapsedMs),
                 style = MaterialTheme.typography.displayLarge,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = LocalCodeFont.current,
             )
             Spacer(Modifier.height(24.dp))
             Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
@@ -541,7 +541,7 @@ fun EvidencePlaybackScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(strings.evidencePlay) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {

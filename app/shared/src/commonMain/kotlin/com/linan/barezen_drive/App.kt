@@ -77,6 +77,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import com.linan.barezen_drive.platform.isWebPlatform
 import com.linan.barezen_drive.platform.evidencePlatform
+import com.linan.barezen_drive.platform.applySystemBars
 import com.linan.barezen_drive.platform.initialShareToken
 import com.linan.barezen_drive.ui.screens.share.ShareScreen
 import com.linan.barezen_drive.ui.screens.share.ShareManagerScreen
@@ -376,6 +377,9 @@ fun App() {
         // the OS says light (explicit DARK, or a browser preference Compose cannot
         // see on wasm), and the icon has to describe what a tap actually does.
         val dark = LocalIsDark.current
+        // The window chrome follows the OS by default; repaint it for the theme
+        // the user actually picked (see applySystemBars).
+        LaunchedEffect(dark) { applySystemBars(dark) }
         // The inner @Composable wrapper is what makes the remembered value
         // callable as one: remember's own lambda is not a composable scope, so
         // the button has to be built inside an explicit composable lambda.

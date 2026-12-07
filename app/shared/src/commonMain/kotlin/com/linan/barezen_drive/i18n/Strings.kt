@@ -29,6 +29,7 @@ interface Strings {
     val actionDownload: String
     val actionShare: String
     val actionRetry: String
+    val actionUndo: String
     val actionSignIn: String
     val actionRegister: String
     val registerAndSignIn: String
@@ -50,6 +51,20 @@ interface Strings {
     val errorEnterUsername: String
     val errorEnterPassword: String
     val errorEnterCredentials: String
+    val errorInvalidCredentials: String
+    val errorUsernameTaken: String
+    val errorUsernameInvalid: String
+    val errorPasswordTooShort: String
+    val errorRegistrationDisabled: String
+    val errorInvalidRequest: String
+    val errorNotFound: String
+    val errorNameConflict: String
+    val errorFolderIntoDescendant: String
+    val errorFileTooLarge: String
+    val errorRateLimited: String
+    val errorForbidden: String
+    val errorSessionExpired: String
+    val errorServer: String
     val fieldServerUrl: String
     val fieldServerUrlHint: String
     val serverUrlDeviceHint: String

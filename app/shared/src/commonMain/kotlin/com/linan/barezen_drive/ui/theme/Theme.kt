@@ -8,9 +8,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 
-/** Default accent: GitHub blue. Users can override it in settings. */
-val DefaultSeed = Color(0xFF0969DA)
+/** Default accent: the deep action blue the interface is designed around. */
+val DefaultSeed = Color(0xFF0870E4)
+
+/**
+ * The page background as an ARGB int, for callers that paint the window before
+ * Compose exists (the Android cold-start window). Kept here so the window and
+ * the first Compose frame cannot disagree.
+ */
+fun pageBackgroundArgb(seed: Color, dark: Boolean): Int =
+    schemeFromSeed(seed, dark).background.toArgb()
 
 /**
  * Theme selection persisted by the settings screen.
@@ -64,11 +73,17 @@ fun AppTheme(
     // Tonal palettes fix every role's lightness, only hue/chroma follow the
     // seed - so text/surface contrast holds no matter which color is chosen.
     val scheme = remember(seed, dark) { schemeFromSeed(seed, dark) }
-    CompositionLocalProvider(LocalIsDark provides dark) {
+    val uiFont = rememberAppUiFontFamily()
+    val codeFont = rememberAppCodeFontFamily()
+    val typography = remember(uiFont) { appTypography(uiFont) }
+    CompositionLocalProvider(
+        LocalIsDark provides dark,
+        LocalCodeFont provides codeFont,
+    ) {
         MaterialTheme(
             colorScheme = scheme,
             shapes = AppShapes,
-            typography = AppTypography,
+            typography = typography,
             content = content,
         )
     }

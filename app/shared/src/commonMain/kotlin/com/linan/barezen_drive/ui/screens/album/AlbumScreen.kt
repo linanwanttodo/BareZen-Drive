@@ -1,5 +1,7 @@
 package com.linan.barezen_drive.ui.screens.album
 
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -64,7 +66,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -107,6 +108,11 @@ import com.linan.barezen_drive.data.repo.AlbumFolder
 import com.linan.barezen_drive.ui.media.ThumbnailLoader
 import com.linan.barezen_drive.ui.media.fileIcon
 import com.linan.barezen_drive.ui.media.formatDateTime
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -116,7 +122,8 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import com.linan.barezen_drive.i18n.I18n
-import com.linan.barezen_drive.ui.shell.BottomBarClearance
+import com.linan.barezen_drive.ui.shell.albumBarClearance
+import com.linan.barezen_drive.ui.shell.bottomBarClearance
 import com.linan.barezen_drive.i18n.LocalStrings
 import com.linan.barezen_drive.ui.component.EmptyState
 import com.linan.barezen_drive.ui.component.SkeletonGrid
@@ -322,9 +329,9 @@ fun AlbumScreen(
     // aside and this screen's own bar takes the bottom edge (the two never
     // stack).
     LaunchedEffect(gridVisible) { onCollectionModeChange(gridVisible) }
-    /** Bottom room while the album bar owns the edge (64 dp bar + hairline +
-     *  safe insets) instead of the taller floating tab bar. */
-    val barClearance = if (gridVisible) 96.dp else BottomBarClearance
+    /** Bottom room while the album bar owns the edge (64dp bar plus the
+     *  navigation inset) instead of the taller floating tab bar. */
+    val barClearance = if (gridVisible) albumBarClearance() else bottomBarClearance()
     /** Lead rows the waterfall draws before its first day section. The
      *  all-devices scope has no collections landing, so it gets none. */
     val waterfallLeadRows = if (timelineMode) 1 else 0
@@ -355,13 +362,24 @@ fun AlbumScreen(
             val r = repo.album(1, null, folderId)
             val e = r.exceptionOrNull()
             if (e != null && collectionsError == null) {
-                collectionsError = e.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed
+                collectionsError = e.userMessage(I18n.strings.loadFailed)
             }
             return r.getOrNull()?.files?.firstOrNull()
         }
-        val tiles = mutableListOf(CollectionTile(allPhotosLabel, scope, coverOf(scope)))
-        for ((name, id) in categories) {
-            tiles.add(CollectionTile(name, id, coverOf(id)))
+        // One request per collection, capped at four in flight. Sequentially
+        // this was 1 + N round trips before the landing page could draw, and
+        // a device with twenty phone albums waited on all of them.
+        val requests = buildList {
+            add(allPhotosLabel to scope)
+            categories.forEach { (name, id) -> add(name to id) }
+        }
+        val permits = Semaphore(4)
+        val tiles = coroutineScope {
+            requests.map { (name, id) ->
+                async {
+                    permits.withPermit { CollectionTile(name, id, coverOf(id)) }
+                }
+            }.awaitAll()
         }
         collections = tiles
         collectionsLoading = false
@@ -447,7 +465,7 @@ fun AlbumScreen(
                 onFailure = {
                     if (myGen == generation) {
                         loading = false
-                        error = it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed
+                        error = it.userMessage(I18n.strings.loadFailed)
                     }
                 },
             )
@@ -603,7 +621,7 @@ fun AlbumScreen(
             uploadJob = null
             // A cancelled file stays out of the list: the user asked it to stop.
             outcome?.exceptionOrNull()?.let {
-                failures += picked to (it.message ?: it::class.simpleName.orEmpty())
+                failures += picked to it.userMessage(I18n.strings.uploadFailedRetry)
             }
         }
         uploadJob = null
@@ -780,7 +798,7 @@ fun AlbumScreen(
             }
         },
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 // Transparent like the home tab: the default opaque bar is a
                 // white strip over the wallpaper.
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -790,7 +808,7 @@ fun AlbumScreen(
                             LocalStrings.current.selectedCount(selected.size),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        return@TopAppBar
+                        return@AppTopBar
                     }
                     // Device switcher: defaults to this device; lists every
                     // device that has actually uploaded, plus an all-devices
@@ -955,7 +973,7 @@ fun AlbumScreen(
                             start = 16.dp,
                             top = pad.calculateTopPadding() + 16.dp,
                             end = 16.dp,
-                            bottom = BottomBarClearance,
+                            bottom = bottomBarClearance(),
                         ),
                     ) {
                         // A failed cover request is its own state, above the
@@ -1412,7 +1430,7 @@ fun AlbumScreen(
                                 // with the next photo: show it instead of a bar that
                                 // will never advance.
                                 Text(
-                                    p.error?.message ?: LocalStrings.current.uploadFailedRetry,
+                                    p.error?.userMessage(LocalStrings.current.uploadFailedRetry) ?: LocalStrings.current.uploadFailedRetry,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error,
                                 )

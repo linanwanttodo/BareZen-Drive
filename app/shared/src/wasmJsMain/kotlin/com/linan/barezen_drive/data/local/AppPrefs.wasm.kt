@@ -43,7 +43,7 @@ actual object AppPreferences {
             set(v) = writeString("username", v)
 
         override var themeMode: Int
-            get() = readString("theme_mode")?.toIntOrNull() ?: 1
+            get() = readString("theme_mode")?.toIntOrNull() ?: 0
             set(v) = writeString("theme_mode", v.toString())
 
         override var pdfViewMode: Int

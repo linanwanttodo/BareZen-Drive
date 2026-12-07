@@ -1,5 +1,6 @@
 package com.linan.barezen_drive.ui.screens.settings
 
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +52,8 @@ private val OPEN_SOURCE_ENTRIES = listOf(
     OpenSourceEntry("H2 Database", "EPL 1.0 / MPL 2.0"),
     OpenSourceEntry("PostgreSQL JDBC Driver", "BSD-2-Clause"),
     OpenSourceEntry("JUnit", "Eclipse Public License 1.0"),
+    OpenSourceEntry("Inter", "SIL Open Font License 1.1"),
+    OpenSourceEntry("JetBrains Mono", "SIL Open Font License 1.1"),
 )
 
 /** Full-screen credits page listing the open-source stack and the app license. */
@@ -60,7 +62,7 @@ fun OpenSourceScreen(onBack: () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(LocalStrings.current.openSourceNotices) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

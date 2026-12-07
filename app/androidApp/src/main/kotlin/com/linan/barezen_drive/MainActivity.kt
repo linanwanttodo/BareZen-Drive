@@ -3,17 +3,23 @@ package com.linan.barezen_drive
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
 import com.linan.barezen_drive.data.local.AppPreferences
 import com.linan.barezen_drive.platform.installStagedUpdate
+import com.linan.barezen_drive.ui.theme.DefaultSeed
+import com.linan.barezen_drive.ui.theme.pageBackgroundArgb
 import com.linan.barezen_drive.update.UpdateNotifier
 
 class MainActivity : ComponentActivity() {
@@ -40,9 +46,25 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         AndroidContext.init(applicationContext)
+        // The window's night mode follows the OS, but this app's light/dark
+        // choice is its own setting. Resolve it before the first frame so the
+        // status/navigation icons and the cold-start background match the page
+        // the user is about to see, not the OS default.
+        val prefs = AppPreferences.get()
+        val dark = resolveDarkTheme(prefs.themeMode)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ) { dark },
+            navigationBarStyle = SystemBarStyle.auto(
+                NAV_LIGHT_SCRIM,
+                NAV_DARK_SCRIM,
+            ) { dark },
+        )
+        applyWindowBackground(prefs.accentColor, dark)
         forwardTransferTap(intent)
         maybeRequestNotificationPermission()
         maybeRequestMediaReadPermission()
@@ -161,8 +183,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** In-app theme choice -> dark flag; SYSTEM reads the OS night mode. */
+    private fun resolveDarkTheme(mode: Int): Boolean = when (mode) {
+        1 -> false
+        2 -> true
+        else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /**
+     * Cold-start window background: the platform theme paints this before
+     * Compose draws, and it follows the OS night mode. On a light-OS phone with
+     * the app set to dark that was a white flash; paint the exact background
+     * the app is about to render instead.
+     */
+    private fun applyWindowBackground(accent: Int, dark: Boolean) {
+        val seed = if (accent != 0) Color(accent) else DefaultSeed
+        window.setBackgroundDrawable(
+            ColorDrawable(pageBackgroundArgb(seed, dark)),
+        )
+    }
+
     private companion object {
         const val PREFS = "permissions"
+        // Same scrims androidx.activity uses by default for the three-button
+        // navigation fallback on API levels without light navigation icons.
+        val NAV_LIGHT_SCRIM = 0xe6FFFFFF.toInt()
+        val NAV_DARK_SCRIM = 0x801B1B1B.toInt()
     }
 }
 

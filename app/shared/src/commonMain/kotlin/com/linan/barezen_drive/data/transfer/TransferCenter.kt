@@ -73,18 +73,31 @@ object TransferCenter {
     private val _items = MutableStateFlow<List<TransferItem>>(emptyList())
     val items: StateFlow<List<TransferItem>> = _items
 
-    private var seq = 0L
+    // Rows are created from two threads: the UI (file uploads, downloads) and
+    // WorkManager's workers (album sync). A plain Long ++ and a HashSet raced
+    // there and could mint duplicate ids or corrupt the set; both are now
+    // state flows, whose update() is atomic on every target.
+    private val seq = MutableStateFlow(0L)
+
+    private fun nextId(): String {
+        var value = 0L
+        seq.update { current ->
+            value = current + 1
+            value
+        }
+        return "t$value"
+    }
 
     // Batch cancellations requested from the UI; workers poll this between
     // files and stop the queue.
-    private val cancelledIds = mutableSetOf<String>()
+    private val cancelledIds = MutableStateFlow<Set<String>>(emptySet())
 
     /** UI stop button: asks a running batch to finish after the current file. */
     fun cancel(id: String) {
-        cancelledIds.add(id)
+        cancelledIds.update { it + id }
     }
 
-    fun isCancelled(id: String): Boolean = id in cancelledIds
+    fun isCancelled(id: String): Boolean = id in cancelledIds.value
 
     /**
      * Marks every running sync batch as cancelled - the "stop syncing" action.
@@ -95,12 +108,13 @@ object TransferCenter {
         val ids = _items.value
             .filter { it.kind == TransferKind.SYNC && it.parent == null && it.phase == TransferPhase.RUNNING }
             .map { it.id }
-        cancelledIds.addAll(ids)
+            .toSet()
+        cancelledIds.update { it + ids }
     }
 
     /** Adds a queued file row under a batch (Google-Photos backup queue). */
     fun queueFile(batchId: String, name: String, size: Long, mediaHint: Boolean = false): String {
-        val id = "t${++seq}"
+        val id = nextId()
         push(
             TransferItem(id, name, TransferKind.SYNC, TransferPhase.QUEUED, 0, size, parent = batchId, mediaHint = mediaHint, atMs = nowMs()),
         )
@@ -130,7 +144,7 @@ object TransferCenter {
         total: Long,
         lane: TransferLane = if (kind == TransferKind.SYNC) TransferLane.ALBUM else TransferLane.FILE,
     ): String {
-        val id = "t${++seq}"
+        val id = nextId()
         push(TransferItem(id, name, kind, TransferPhase.RUNNING, 0, total, atMs = nowMs(), lane = lane))
         // System notification too: netdisks show progress in the shade so the
         // user can leave the app. Sync batches are the exception - the album
@@ -199,7 +213,7 @@ object TransferCenter {
     }
 
     fun done(id: String, fileId: String? = null) {
-        cancelledIds.remove(id)
+        cancelledIds.update { it - id }
         val item = _items.value.firstOrNull { it.id == id } ?: return
         update(id) { it.copy(phase = TransferPhase.DONE, atMs = nowMs(), fileId = fileId ?: it.fileId) }
         // The cover may exist from now on: lift the negative mark so list tiles
@@ -226,7 +240,7 @@ object TransferCenter {
     }
 
     fun fail(id: String, error: String) {
-        cancelledIds.remove(id)
+        cancelledIds.update { it - id }
         val item = _items.value.firstOrNull { it.id == id } ?: return
         update(id) { it.copy(phase = TransferPhase.FAILED, error = error, atMs = nowMs()) }
         if (item.kind == TransferKind.SYNC) {
@@ -243,7 +257,7 @@ object TransferCenter {
      * would show a bar that never moves.
      */
     fun discard(id: String) {
-        cancelledIds.remove(id)
+        cancelledIds.update { it - id }
         val item = _items.value.firstOrNull { it.id == id } ?: return
         if (item.phase == TransferPhase.DONE || item.phase == TransferPhase.FAILED) return
         _items.value = _items.value.filterNot { it.id == id }
@@ -261,7 +275,7 @@ object TransferCenter {
         val finished = _items.value.filter(::settled)
         _items.update { list -> list.filterNot(::settled) }
         finished.forEach {
-            cancelledIds.remove(it.id)
+            cancelledIds.update { current -> current - it.id }
             // The row is gone, so the retained source handle goes with it.
             runCatching { com.linan.barezen_drive.platform.TransferNotifier.dismiss(it.id) }
         }

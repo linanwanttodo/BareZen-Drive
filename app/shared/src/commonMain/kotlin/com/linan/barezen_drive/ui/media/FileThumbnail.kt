@@ -15,6 +15,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -99,7 +100,12 @@ fun FileThumbnail(
         Image(
             bitmap = bmp,
             contentDescription = file.name,
-            modifier = modifier.size(edge),
+            // Same 8dp media corner as the placeholder: without the clip the
+            // picture squared off the moment it loaded and the row visibly
+            // changed shape.
+            modifier = modifier
+                .size(edge)
+                .clip(MaterialTheme.shapes.extraSmall),
             contentScale = ContentScale.Crop,
         )
     } else {

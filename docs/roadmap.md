@@ -9,7 +9,7 @@
 - 客户端：Android + Web（Compose Multiplatform 共享 UI）、整文件流式哈希、单块重试、上传进度
 - 部署：Dockerfile 三段构建 + 1G1C 调优 compose
 
-## v0.2（进行中，当前发布 v0.2.2）
+## v0.2（已完成，当前发布 v0.3.1）
 
 - [x] 客户端缩略图（图片+视频封面，上传时生成，服务端只存/发）+ 相册按月时间轴（2026-09-05）
 - [x] 在线预览：图片缩放/滑动、视频/音频（Android Media3、Web 新标签页）、文本前 256KB、PDF（Android pdfium、Web 新标签页）（2026-09-05）
@@ -202,7 +202,6 @@
   要在真机或浏览器里数重组次数才算验证过：仓库内没有 Compose UI 测试框架，本轮不为此新增框架，
   证据只到编译与既有单测通过
 - Material 图标待迁移 AutoMirrored（当前 3 个弃用警告）；icons-extended 仅在链接期裁剪，发布前需复核 wasm 产物体积
-- 退出登录无确认对话框（面包屑的 push 增长与截断本轮已修）
 - Android 同步链路缺自动化覆盖：`SyncDb` 走 ContentProvider 游标、`SyncUploadQueue` 依赖协程取消语义，
   工程里没有 Robolectric，两头都起不了假内容库。所以这几处的修复只有真机验收口径：① 相册里删掉一个已
   排队的照片，等每日对账跑完，队列里那行应消失而不是永远停在待传；② 同步进行中点「停止」，剩余未传的

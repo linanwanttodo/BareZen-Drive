@@ -1,5 +1,6 @@
 package com.linan.barezen_drive.ui.screens.login
 
+import com.linan.barezen_drive.data.api.userMessage
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -289,7 +290,7 @@ fun LoginScreen(
                                         AppPreferences.get().username = username
                                         onLoggedIn()
                                     },
-                                    onFailure = { e -> error = e.message ?: I18n.strings.operationFailedRetry },
+                                    onFailure = { e -> error = e.userMessage(I18n.strings.operationFailedRetry) },
                                 )
                             }
                         },

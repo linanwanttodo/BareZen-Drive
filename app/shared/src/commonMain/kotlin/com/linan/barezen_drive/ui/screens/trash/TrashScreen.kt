@@ -1,5 +1,8 @@
 package com.linan.barezen_drive.ui.screens.trash
 
+import com.linan.barezen_drive.data.library.LibraryRevision
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.component.AppTopBar
 import com.linan.barezen_drive.ui.component.EmptyState
 import com.linan.barezen_drive.ui.component.SkeletonList
 import androidx.compose.foundation.Image
@@ -36,7 +39,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,7 +104,7 @@ fun TrashScreen(
         scope.launch {
             repo.trash().fold(
                 onSuccess = { state = TrashUi(it.files, it.nextCursor); error = null; loadMoreError = null },
-                onFailure = { error = it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed },
+                onFailure = { error = it.userMessage(I18n.strings.loadFailed) },
             )
             loading = false
         }
@@ -132,7 +134,7 @@ fun TrashScreen(
                 },
                 onFailure = {
                     // The rows already loaded stay; the footer offers a retry.
-                    loadMoreError = it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed
+                    loadMoreError = it.userMessage(I18n.strings.loadFailed)
                     loadingMore = false
                 },
             )
@@ -148,7 +150,13 @@ fun TrashScreen(
     fun restore(file: FileDto) {
         scope.launch {
             repo.restoreFromTrash(file.id).fold(
-                onSuccess = { dropRow(file.id); snackbar.showSnackbar(strings.restored) },
+                onSuccess = {
+                    dropRow(file.id)
+                    // The file is live again: home and the album have to
+                    // re-read their first page.
+                    LibraryRevision.bump()
+                    snackbar.showSnackbar(strings.restored)
+                },
                 onFailure = { snackbar.showSnackbar(I18n.strings.operationFailed) },
             )
         }
@@ -174,7 +182,7 @@ fun TrashScreen(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(strings.trashTitle) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

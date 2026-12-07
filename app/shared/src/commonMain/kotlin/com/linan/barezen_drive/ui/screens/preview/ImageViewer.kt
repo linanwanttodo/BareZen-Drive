@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -49,7 +50,9 @@ import com.linan.barezen_drive.i18n.LocalStrings
 @Composable
 fun ImageViewer(files: List<FileDto>, initialIndex: Int, repo: FilesRepository, onPageChange: (Int) -> Unit = {}) {
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(0, files.size - 1)) { files.size }
-    Box(Modifier.fillMaxSize()) {
+    // Photo viewers own a dark stage regardless of the app theme: a paper-white
+    // backdrop washes out the picture and makes the chrome compete with it.
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B0C0E))) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             ZoomableImage(files[page], repo)
         }
@@ -59,11 +62,11 @@ fun ImageViewer(files: List<FileDto>, initialIndex: Int, repo: FilesRepository, 
         Text(
             "${pagerState.currentPage + 1} / ${files.size}",
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = Color.White.copy(alpha = 0.9f),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .background(
-                    MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    Color.Black.copy(alpha = 0.45f),
                     MaterialTheme.shapes.small,
                 )
                 .padding(horizontal = 12.dp, vertical = 4.dp),
@@ -185,16 +188,16 @@ private fun ZoomableImage(file: FileDto, repo: FilesRepository) {
             )
             error -> Text(
                 LocalStrings.current.imageLoadFailed,
-                color = MaterialTheme.colorScheme.error,
+                color = Color(0xFFFF8A80),
                 textAlign = TextAlign.Center,
             )
             tooLarge -> Text(
                 LocalStrings.current.imageTooLargePreview,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color.White.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(24.dp),
             )
-            else -> CircularProgressIndicator()
+            else -> CircularProgressIndicator(color = Color.White)
         }
     }
 }

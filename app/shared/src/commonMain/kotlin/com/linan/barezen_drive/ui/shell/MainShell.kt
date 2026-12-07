@@ -3,6 +3,8 @@ package com.linan.barezen_drive.ui.shell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.linan.barezen_drive.platform.isImeVisible
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -88,12 +91,23 @@ private fun rememberSelectedIndexProvider(ordinal: Int): () -> Int {
 
 /**
  * Vertical room every tab screen must keep clear for the floating bottom
- * bar (glass lens or plain bar): bar height plus its 12 dp margins and the
- * safe-drawing inset allowance. Used both for scroll content padding and
- * for lifting snackbars above the bar - an unpadded snackbar hosts behind
- * the translucent glass and reads as a second, stacked navigation bar.
+ * bar: the 64dp bar, its 12dp margins, and the navigation-bar inset. The
+ * inset is read at composition time instead of assumed: a gesture device
+ * needs ~24dp and a three-button device ~48dp, and the old fixed 112dp left
+ * the last row and snackbars under the bar on the latter. Used both for
+ * scroll content padding and for lifting snackbars above the bar.
  */
-val BottomBarClearance = 112.dp
+@Composable
+fun bottomBarClearance(): Dp =
+    88.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+/**
+ * The album tab's own docked bar is 64dp with no floating margins; only a
+ * small breathing gap sits between the last tile and the bar.
+ */
+@Composable
+fun albumBarClearance(): Dp =
+    72.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 internal fun shouldShowTabBar(requested: Boolean, imeVisible: Boolean): Boolean =
     requested && !imeVisible
