@@ -1,5 +1,6 @@
 package com.linan.barezen_drive.ui.screens.preview
 
+import com.linan.barezen_drive.ui.theme.LocalCodeFont
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
@@ -117,7 +117,7 @@ private fun SelectionText(body: String, vertical: ScrollState, horizontal: Scrol
     SelectionContainer {
         Text(
             body,
-            style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+            style = TextStyle(fontFamily = LocalCodeFont.current, fontSize = 13.sp),
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(vertical)

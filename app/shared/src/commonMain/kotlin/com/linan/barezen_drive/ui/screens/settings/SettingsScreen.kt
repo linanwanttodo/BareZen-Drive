@@ -1,5 +1,6 @@
 package com.linan.barezen_drive.ui.screens.settings
 
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,7 +52,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -65,7 +66,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.linan.barezen_drive.ui.glass.GlassCard
 import com.linan.barezen_drive.ui.glass.GlassSectionHeader
-import com.linan.barezen_drive.ui.shell.BottomBarClearance
 import com.linan.barezen_drive.ui.theme.LocalPanelAlpha
 import com.linan.barezen_drive.platform.openInBrowser
 import com.linan.barezen_drive.ui.theme.ThemeMode
@@ -115,11 +115,11 @@ private fun SettingsRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyMedium)
             if (subtitle != null) {
                 Text(
                     subtitle,
@@ -129,6 +129,16 @@ private fun SettingsRow(
             }
         }
         trailing?.invoke()
+        // A disclosure row points somewhere; the chevron is what says so. Rows
+        // that carry their own control in the trailing slot keep it alone.
+        if (onClick != null && trailing == null) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -184,7 +194,7 @@ fun SettingsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(LocalStrings.current.tabSettings) },
                 navigationIcon = {
                     if (onBack != null) {
@@ -512,8 +522,9 @@ fun SettingsScreen(
                 )
             }
             }
-            // Bottom clearance for the floating glass bar (content flows behind).
-            Spacer(Modifier.height(BottomBarClearance))
+            // No bottom-bar spacer: settings is a pushed full page, the floating
+            // tab bar is not composed behind it. The 112dp reservation that used
+            // to sit here was dead space at the end of the scroll.
         }
 
         if (showAccountInfo) {
@@ -617,7 +628,7 @@ private fun InfoRow(label: String, value: String) {
 private const val GITHUB_PROFILE_URL = "https://github.com/linanwanttodo"
 
 private val AccentSwatches = listOf(
-    Color(0xFF0969DA), // GitHub blue
+    Color(0xFF0870E4), // default action blue
     Color(0xFFF27297), // NPatch pink
     Color(0xFF1A7F37), // green
     Color(0xFF8250DF), // purple

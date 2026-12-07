@@ -1,5 +1,6 @@
 package com.linan.barezen_drive.ui.screens.transfer
 
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -37,7 +38,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -126,7 +126,7 @@ fun TransferCenterScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = {
                     Text(
                         if (lane == TransferLane.ALBUM) strings.albumTransfersTitle

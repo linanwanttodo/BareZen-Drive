@@ -23,7 +23,7 @@ interface AppPrefs {
     /** Remembered login name shown by the account avatar; blank when unknown. */
     var username: String
 
-    /** Theme selection: 0 = system, 1 = light (default), 2 = dark. */
+    /** Theme selection: 0 = system (default), 1 = light, 2 = dark. */
     var themeMode: Int
 
     /** PDF viewer layout: 0 = single page (default), 1 = continuous long-image. */

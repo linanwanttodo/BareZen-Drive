@@ -1,5 +1,7 @@
 package com.linan.barezen_drive.ui.screens.home
 
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.component.AppTopBar
 import com.linan.barezen_drive.core.dto.ServerStatsDto
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -25,7 +27,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.AlertDialog
@@ -39,7 +40,6 @@ import kotlin.time.Duration.Companion.seconds
 import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,7 +72,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.linan.barezen_drive.data.transfer.rememberDownloadSaver
 import com.linan.barezen_drive.i18n.I18n
 import com.linan.barezen_drive.ui.component.FileTransferEntryIcon
-import com.linan.barezen_drive.ui.shell.BottomBarClearance
+import com.linan.barezen_drive.ui.shell.bottomBarClearance
 import com.linan.barezen_drive.i18n.LocalStrings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.PaddingValues
@@ -131,11 +131,11 @@ fun HomeScreen(
         scope.launch {
             repo.recentFiles(RECENT_LIMIT).fold(
                 onSuccess = { recent = it.files; error = null },
-                onFailure = { if (recent == null) error = it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed },
+                onFailure = { if (recent == null) error = it.userMessage(I18n.strings.loadFailed) },
             )
             repo.album(ALBUM_STRIP_SIZE).fold(
                 onSuccess = { album = it.files; albumError = null },
-                onFailure = { albumError = it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed },
+                onFailure = { albumError = it.userMessage(I18n.strings.loadFailed) },
             )
         }
     }
@@ -165,6 +165,12 @@ fun HomeScreen(
                 if (s != null) {
                     stats = s
                     statsUnavailable = false
+                } else if (stats == null) {
+                    // Cold start against an unreachable server used to leave the
+                    // card on "reading" forever: the error branch keyed on a flag
+                    // nothing ever set. Keep showing the last good snapshot when
+                    // one exists; only a run with no data at all is an error.
+                    statsUnavailable = true
                 }
                 latency = runCatching { repo.ping() }.getOrNull()
                 delay(3.seconds)
@@ -177,9 +183,9 @@ fun HomeScreen(
         // Lift the snackbar above the floating bottom bar: at scaffold
         // bottom it sits behind the translucent glass and reads as a
         // second, stacked navigation bar (seen on connection errors).
-        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = BottomBarClearance)) },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = bottomBarClearance())) },
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(LocalStrings.current.tabHome) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 actions = {
@@ -241,7 +247,7 @@ fun HomeScreen(
             // glass bar while content still flows behind it for the refraction.
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = BottomBarClearance),
+                contentPadding = PaddingValues(bottom = bottomBarClearance()),
             ) {
                 // ---- Server status section ----
                 item(key = "server_status") {
@@ -332,7 +338,6 @@ fun HomeScreen(
                                 }
                             },
                         )
-                        HorizontalDivider()
                     }
                 }
             }
@@ -423,17 +428,16 @@ private fun SectionHeader(title: String, action: String?, onAction: (() -> Unit)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+            .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            Icons.Default.PhotoLibrary,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
+        // A quiet label, not a coloured title with an icon: the rows below are
+        // the content, and section chrome must not out-weigh them.
+        Text(
+            title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.width(6.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.weight(1f))
         if (action != null && onAction != null) {
             TextButton(onClick = onAction) { Text(action) }
@@ -463,7 +467,13 @@ private fun RecentRow(
         FileThumbnail(file, thumbs, edge = 40.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                file.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 "${formatFileSize(file.size)} · ${formatDateTime(file.updatedAt)}",
                 style = MaterialTheme.typography.bodySmall,
@@ -515,7 +525,7 @@ private fun ServerStatusCard(stats: ServerStatsDto?, latency: Long?, unavailable
                 Icon(
                     Icons.Default.MonitorHeart,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(6.dp))
@@ -559,12 +569,15 @@ private fun ServerStatusCard(stats: ServerStatsDto?, latency: Long?, unavailable
                 ) {
                     val cpuFrac = if (stats.cpuPercent < 0) 0f else (stats.cpuPercent / 100.0).toFloat()
                     val memFrac = if (stats.memTotalBytes <= 0) 0f else stats.memUsedBytes.toFloat() / stats.memTotalBytes
-                    val diskUsedFrac = if (stats.diskTotalBytes <= 0 || stats.diskFreeBytes < 0) 0f
-                        else ((stats.diskTotalBytes - stats.diskFreeBytes).toFloat() / stats.diskTotalBytes)
+                    // The chip reads "free disk", so the ring has to show the
+                    // free share; it used to paint the used share under that
+                    // label, which made the two disagree at a glance.
+                    val diskFreeFrac = if (stats.diskTotalBytes <= 0 || stats.diskFreeBytes < 0) 0f
+                        else (stats.diskFreeBytes.toFloat() / stats.diskTotalBytes).coerceIn(0f, 1f)
 
                     MetricChip("CPU", if (stats.cpuPercent < 0) "—" else "${stats.cpuPercent.toInt()}%", cpuFrac, Modifier.weight(1f))
                     MetricChip(LocalStrings.current.metricMemory, if (stats.memTotalBytes <= 0) "—" else formatFileSize(stats.memUsedBytes, compact = true), memFrac, Modifier.weight(1f))
-                    MetricChip(LocalStrings.current.metricDiskFree, if (stats.diskFreeBytes < 0) "—" else formatFileSize(stats.diskFreeBytes, compact = true), diskUsedFrac, Modifier.weight(1f))
+                    MetricChip(LocalStrings.current.metricDiskFree, if (stats.diskFreeBytes < 0) "—" else formatFileSize(stats.diskFreeBytes, compact = true), diskFreeFrac, Modifier.weight(1f))
                     MetricChip(LocalStrings.current.actionDownload, formatBytesPerSec(stats.netRxBytesPerSec), null, Modifier.weight(1f))
                     MetricChip(LocalStrings.current.actionUpload, formatBytesPerSec(stats.netTxBytesPerSec), null, Modifier.weight(1f))
                 }

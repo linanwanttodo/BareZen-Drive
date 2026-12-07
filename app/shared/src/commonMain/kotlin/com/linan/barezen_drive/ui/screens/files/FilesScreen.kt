@@ -1,5 +1,7 @@
 package com.linan.barezen_drive.ui.screens.files
 
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,10 +66,10 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -83,13 +85,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.linan.barezen_drive.ui.theme.HairlineWidth
 import com.linan.barezen_drive.ui.theme.LocalPanelAlpha
 import com.linan.barezen_drive.ui.theme.hairlineColor
 import com.linan.barezen_drive.core.dto.ErrorCodes
-import com.linan.barezen_drive.ui.shell.BottomBarClearance
+import com.linan.barezen_drive.ui.shell.bottomBarClearance
 import com.linan.barezen_drive.core.dto.FileDto
 import com.linan.barezen_drive.core.dto.FileVersionDto
 import com.linan.barezen_drive.core.dto.FolderDto
@@ -285,7 +288,7 @@ fun FilesScreen(
         AppPreferences.get().filesViewMode = if (grid) 1 else 0
     }
 
-    fun msg(e: Throwable, fallback: String) = e.message?.takeIf { it.isNotBlank() } ?: fallback
+    fun msg(e: Throwable, fallback: String) = e.userMessage(fallback)
 
     /**
      * Fetches the first page and replaces the list with it, carrying the cursor
@@ -311,6 +314,37 @@ fun FilesScreen(
 
     fun reload() {
         scope.launch { refresh() }
+    }
+
+    /**
+     * Single-file delete with a five-second way back. The row leaves at once
+     * because the server delete is soft (the file waits in the trash); a
+     * confirmation dialog would be a second gate in front of an undoable
+     * action. Folders still confirm: their delete is permanent.
+     */
+    fun deleteFileWithUndo(file: FileDto) {
+        scope.launch {
+            if (repo.deleteFile(file.id).isFailure) {
+                snackbar.showSnackbar(I18n.strings.deleteFailed)
+                return@launch
+            }
+            LibraryRevision.bump()
+            reload()
+            val result = snackbar.showSnackbar(
+                message = I18n.strings.movedToTrash,
+                actionLabel = I18n.strings.actionUndo,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                repo.restoreFromTrash(file.id).fold(
+                    onSuccess = {
+                        LibraryRevision.bump()
+                        reload()
+                        snackbar.showSnackbar(I18n.strings.restored)
+                    },
+                    onFailure = { snackbar.showSnackbar(msg(it, I18n.strings.operationFailed)) },
+                )
+            }
+        }
     }
 
     /**
@@ -541,7 +575,7 @@ fun FilesScreen(
             FileAction.DOWNLOAD -> saver(file)
             FileAction.RENAME -> renameTarget = Triple(false, file.id, file.name)
             FileAction.MOVE -> moveTarget = MoveTarget(file.id, file.folderId, file.name)
-            FileAction.DELETE -> deleting = file
+            FileAction.DELETE -> deleteFileWithUndo(file)
             FileAction.SHARE -> shareTarget = file
             FileAction.FAVORITE -> toggleFavorite(file)
             FileAction.ARCHIVE -> toggleArchived(file)
@@ -639,11 +673,11 @@ fun FilesScreen(
         // Lift the snackbar above the floating bottom bar: at scaffold
         // bottom it sits behind the translucent glass and reads as a
         // second, stacked navigation bar (seen on connection errors).
-        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = BottomBarClearance)) },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = bottomBarClearance())) },
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         topBar = {
             Column {
-                TopAppBar(
+                AppTopBar(
                     // Transparent so the wallpaper layer MainShell paints
                     // behind this tab shows through; the default container
                     // color is opaque and renders as a hard band up top.
@@ -884,7 +918,7 @@ fun FilesScreen(
                 // floating glass bar (content still flows behind it).
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = BottomBarClearance),
+                    contentPadding = PaddingValues(bottom = bottomBarClearance()),
                 ) {
                     items(ui.folders, key = { "f_${it.id}" }) { folder ->
                         FolderRow(
@@ -1050,6 +1084,7 @@ fun FilesScreen(
                                 }
                             }
                         }
+                        if (failed == 0) LibraryRevision.bump()
                         when {
                             failed > 0 -> snackbar.showSnackbar(I18n.strings.deleteFailed)
                             movedToTrash -> snackbar.showSnackbar(I18n.strings.movedToTrash)
@@ -1204,7 +1239,7 @@ private fun FilesGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
         modifier = Modifier.fillMaxSize(),
         // Bottom clearance for the floating glass bar (content flows behind).
-        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = BottomBarClearance),
+        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomBarClearance()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1386,7 +1421,7 @@ private fun FolderTile(
                 Icon(
                     Icons.Default.Folder,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(40.dp),
                 )
             }
@@ -1593,9 +1628,15 @@ private fun FolderRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
-        Text(folder.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            folder.name,
+            modifier = Modifier.weight(1f),
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Box {
             IconButton(onClick = { onAction(FolderAction.TOGGLE_MENU, folder) }) {
                 Icon(
@@ -1668,7 +1709,12 @@ private fun FileRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                file.name,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 "${formatFileSize(file.size)} · ${formatDateTime(file.updatedAt)}",
                 style = MaterialTheme.typography.bodySmall,
@@ -1826,7 +1872,7 @@ private fun MoveDialog(
             onSuccess = { entries = it.folders; loading = false },
             onFailure = { e ->
                 entries = emptyList()
-                error = e.message?.takeIf { it.isNotBlank() } ?: I18n.strings.loadFailed
+                error = e.userMessage(I18n.strings.loadFailed)
                 loading = false
             },
         )
@@ -1876,7 +1922,7 @@ private fun MoveDialog(
                                     Icon(
                                         Icons.Default.Folder,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(20.dp),
                                     )
                                     Spacer(Modifier.width(8.dp))
@@ -2108,7 +2154,7 @@ private fun UploadLocationDialog(
             // saw, silently.
             onFailure = { e ->
                 entries = emptyList()
-                error = e.message?.takeIf { it.isNotBlank() } ?: I18n.strings.loadFailed
+                error = e.userMessage(I18n.strings.loadFailed)
             },
         )
         loading = false

@@ -1,5 +1,7 @@
 package com.linan.barezen_drive.ui.screens.archive
 
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.component.AppTopBar
 import com.linan.barezen_drive.ui.component.EmptyState
 import com.linan.barezen_drive.ui.component.SkeletonList
 import androidx.compose.foundation.Image
@@ -33,7 +35,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,7 +84,7 @@ fun ArchiveScreen(
         scope.launch {
             repo.album(limit = ARCHIVE_PAGE, archived = true).fold(
                 onSuccess = { files = it.files; error = null },
-                onFailure = { error = it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed },
+                onFailure = { error = it.userMessage(I18n.strings.loadFailed) },
             )
             loading = false
         }
@@ -107,7 +108,7 @@ fun ArchiveScreen(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(strings.archiveTitle) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

@@ -1,7 +1,5 @@
 package com.linan.barezen_drive.ui.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,11 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.linan.barezen_drive.ui.theme.HairlineWidth
 
 /**
  * The one empty state every list screen uses: flat icon, one line of copy, an
@@ -33,7 +30,7 @@ import com.linan.barezen_drive.ui.theme.HairlineWidth
  * looked like the same page with a hole in it. One component keeps the shape
  * identical everywhere and makes "no data" read as a deliberate state.
  *
- * @param icon 48dp, tinted with the theme's primary - flat colour, no plate.
+ * @param icon 48dp, muted ink - no plate, no border; the page stays quiet.
  * @param title the one line that says what is missing (16sp).
  * @param subtitle optional 12sp hint, e.g. what happens to these items.
  * @param action optional filled button; omit it when there is no sensible next
@@ -56,31 +53,17 @@ fun EmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                        MaterialTheme.shapes.large,
-                    )
-                    .border(
-                        HairlineWidth,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                        MaterialTheme.shapes.large,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(36.dp),
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(48.dp),
+            )
             Spacer(Modifier.height(16.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )

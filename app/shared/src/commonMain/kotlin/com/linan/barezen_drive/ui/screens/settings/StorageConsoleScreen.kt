@@ -1,5 +1,8 @@
 package com.linan.barezen_drive.ui.screens.settings
 
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.theme.LocalCodeFont
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.backhandler.BackHandler
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.linan.barezen_drive.core.dto.ContentsResponse
@@ -113,7 +115,7 @@ fun StorageConsoleScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(browsingBucket?.name ?: strings.storageConsoleTitle) },
                 navigationIcon = {
                     IconButton(onClick = {
@@ -244,7 +246,7 @@ fun StorageConsoleScreen(
                                     reload()
                                     snackbar.showSnackbar(strings.consoleBucketDeleted)
                                 } else {
-                                    deleteError = res.exceptionOrNull()?.message ?: strings.operationFailed
+                                    deleteError = res.exceptionOrNull()?.userMessage(strings.operationFailed) ?: strings.operationFailed
                                 }
                             } finally {
                                 deleting = false
@@ -304,7 +306,7 @@ private fun ConnectionTab(
         item {
             GlassCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlassSectionHeader(strings.consoleTabConnection)
+                    GlassSectionHeader(strings.consoleTabConnection, inCard = true)
                     HorizontalDivider()
 
                     InfoRow(strings.consoleEndpointS3, endpoint) { copy(endpoint, strings.consoleEndpointS3) }
@@ -327,7 +329,7 @@ private fun ConnectionTab(
                                 Icons.Default.CheckCircle,
                                 null,
                                 Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             else -> Icon(
                                 Icons.Default.Error,
@@ -358,7 +360,7 @@ private fun ConnectionTab(
         item {
             GlassCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlassSectionHeader(strings.consoleKeysTitle)
+                    GlassSectionHeader(strings.consoleKeysTitle, inCard = true)
                     HorizontalDivider()
 
                     val s3Ready = tokens.count { it.s3Ready }
@@ -442,7 +444,7 @@ private fun BucketsTab(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (loading) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         } else if (loadFailed && buckets.isEmpty() && invalidFolders.isEmpty()) {
@@ -483,7 +485,7 @@ private fun BucketsTab(
                     item {
                         GlassCard {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                GlassSectionHeader(strings.consoleInvalidFolders)
+                                GlassSectionHeader(strings.consoleInvalidFolders, inCard = true)
                                 Text(
                                     strings.consoleInvalidFoldersHint,
                                     style = MaterialTheme.typography.bodySmall,
@@ -495,7 +497,7 @@ private fun BucketsTab(
                                         Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(Icons.Default.Folder, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Icon(Icons.Default.Folder, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                         Spacer(Modifier.width(12.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(folder.name, style = MaterialTheme.typography.bodyLarge)
@@ -520,7 +522,7 @@ private fun BucketsTab(
                     item {
                         GlassCard {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Info, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Default.Info, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     strings.consoleRootFiles(rootFileCount),
@@ -557,7 +559,7 @@ private fun BucketRow(
     GlassCard {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.FolderOpen, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.FolderOpen, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(bucket.name, style = MaterialTheme.typography.titleMedium)
@@ -659,11 +661,13 @@ private fun BucketBrowser(
                 subtitle = "",
                 actionLabel = strings.actionRetry,
                 onAction = { retryAttempt++ },
+                modifier = Modifier.fillMaxSize(),
             )
             page == null || (page.folders.isEmpty() && page.files.isEmpty()) -> EmptyState(
                 icon = Icons.Default.FolderOpen,
                 title = strings.consoleBrowseEmpty,
                 subtitle = "",
+                modifier = Modifier.fillMaxSize(),
             )
             else -> {
                 LazyColumn(
@@ -678,7 +682,7 @@ private fun BucketBrowser(
                                 .clickable { path = path + BrowseFolder(folder.id, folder.name) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Default.Folder, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.Folder, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(12.dp))
                             Text(folder.name, style = MaterialTheme.typography.bodyLarge)
                         }
@@ -689,7 +693,7 @@ private fun BucketBrowser(
                             Modifier.fillMaxWidth().heightIn(min = 56.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.InsertDriveFile, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.AutoMirrored.Filled.InsertDriveFile, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(file.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -758,19 +762,23 @@ private fun ClientsTab(
     }
 
     if (loadFailed && tokens.isEmpty()) {
-        EmptyState(
-            icon = Icons.Default.Error,
-            title = strings.loadFailed,
-            subtitle = "",
-            actionLabel = strings.actionRetry,
-            onAction = onRetryLoad,
-        )
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            EmptyState(
+                icon = Icons.Default.Error,
+                title = strings.loadFailed,
+                subtitle = "",
+                actionLabel = strings.actionRetry,
+                onAction = onRetryLoad,
+            )
+        }
     } else if (tokens.isEmpty()) {
-        EmptyState(
-            icon = Icons.Default.Key,
-            title = strings.consoleNoKeys,
-            subtitle = "",
-        )
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            EmptyState(
+                icon = Icons.Default.Key,
+                title = strings.consoleNoKeys,
+                subtitle = "",
+            )
+        }
     } else {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -781,7 +789,7 @@ private fun ClientsTab(
             item {
                 GlassCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlassSectionHeader(strings.consoleClientLabel)
+                        GlassSectionHeader(strings.consoleClientLabel, inCard = true)
                         HorizontalDivider()
 
                         S3Client.entries.forEach { client ->
@@ -804,7 +812,7 @@ private fun ClientsTab(
             item {
                 GlassCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GlassSectionHeader(strings.consoleKeyLabel)
+                        GlassSectionHeader(strings.consoleKeyLabel, inCard = true)
                         HorizontalDivider()
 
                         if (s3Tokens.isEmpty()) {
@@ -843,7 +851,7 @@ private fun ClientsTab(
                 item {
                     GlassCard {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            GlassSectionHeader(strings.consoleBucketLabel)
+                            GlassSectionHeader(strings.consoleBucketLabel, inCard = true)
                             HorizontalDivider()
 
                             Row(
@@ -910,7 +918,7 @@ private fun ClientsTab(
                                         selectedTokenId!!,
                                         bucket = selectedBucketName,
                                     ),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalCodeFont.current),
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
@@ -918,7 +926,7 @@ private fun ClientsTab(
                             HorizontalDivider()
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Info, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Default.Info, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     strings.consoleSecretNote,
@@ -997,7 +1005,7 @@ private fun CreateBucketDialog(
                                     if (res.isSuccess) {
                                         onCreated()
                                     } else {
-                                        createError = res.exceptionOrNull()?.message ?: strings.operationFailed
+                                        createError = res.exceptionOrNull()?.userMessage(strings.operationFailed) ?: strings.operationFailed
                                     }
                                 } finally {
                                     creating = false

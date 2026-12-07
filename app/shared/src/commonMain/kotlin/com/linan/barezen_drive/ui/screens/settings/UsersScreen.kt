@@ -1,5 +1,8 @@
 package com.linan.barezen_drive.ui.screens.settings
 
+import com.linan.barezen_drive.data.api.ApiFailure
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,11 @@ fun UsersScreen(
     var list by remember { mutableStateOf<List<AdminUserDto>?>(null) }
     var deleting by remember { mutableStateOf<AdminUserDto?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    // A 403 is a permission answer, not a transport failure: retrying cannot
+    // succeed, so the empty state must not offer it. Tracked from the failure
+    // itself - matching the server's Chinese message text broke on any wording
+    // change and only worked in one language.
+    var retryable by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
 
     fun reload() {
@@ -66,7 +73,11 @@ fun UsersScreen(
             list = null
             runCatching { users() }.fold(
                 onSuccess = { list = it; error = null },
-                onFailure = { error = it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed; list = emptyList() },
+                onFailure = {
+                    error = it.userMessage(I18n.strings.loadFailed)
+                    retryable = (it as? ApiFailure.Http)?.httpStatus != 403
+                    list = emptyList()
+                },
             )
         }
     }
@@ -75,7 +86,7 @@ fun UsersScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(LocalStrings.current.userManagement) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -107,7 +118,7 @@ fun UsersScreen(
                     modifier = Modifier.fillMaxSize(),
                     // Retry only for transport failures: a rejected permission
                     // has nothing to retry, and offering it implied otherwise.
-                    actionLabel = if (error!!.contains("仅实例所有者")) null else LocalStrings.current.actionRetry,
+                    actionLabel = if (retryable) LocalStrings.current.actionRetry else null,
                     onAction = { error = null; reload() },
                 )
                 users == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -192,7 +203,8 @@ fun UsersScreen(
                         runCatching { onDelete(user) }.fold(
                             onSuccess = { reload() },
                             onFailure = { e ->
-                                error = e.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.operationFailed
+                                error = e.userMessage(I18n.strings.operationFailed)
+                                retryable = true
                             },
                         )
                     }

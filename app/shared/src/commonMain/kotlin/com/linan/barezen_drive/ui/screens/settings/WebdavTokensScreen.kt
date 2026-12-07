@@ -1,5 +1,8 @@
 package com.linan.barezen_drive.ui.screens.settings
 
+import com.linan.barezen_drive.data.api.userMessage
+import com.linan.barezen_drive.ui.theme.LocalCodeFont
+import com.linan.barezen_drive.ui.component.AppTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +40,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.linan.barezen_drive.core.dto.WebdavTokenDto
@@ -99,7 +100,7 @@ fun WebdavTokensScreen(
         scope.launch {
             repo.listWebdavTokens().fold(
                 onSuccess = { tokens = it.tokens; error = null },
-                onFailure = { error = it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.loadFailed },
+                onFailure = { error = it.userMessage(I18n.strings.loadFailed) },
             )
         }
     }
@@ -110,7 +111,7 @@ fun WebdavTokensScreen(
         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = LocalPanelAlpha.current),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
+            AppTopBar(
                 title = { Text(LocalStrings.current.webdavSettings) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -224,7 +225,7 @@ fun WebdavTokensScreen(
                         onFailure = {
                             minting = false
                             snackbar.showSnackbar(
-                                it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.operationFailed,
+                                it.userMessage(I18n.strings.operationFailed),
                             )
                         },
                     )
@@ -272,7 +273,7 @@ fun WebdavTokensScreen(
                             // the mount is still live, so report it.
                             onFailure = {
                                 snackbar.showSnackbar(
-                                    it.message?.takeIf { m -> m.isNotBlank() } ?: I18n.strings.operationFailed,
+                                    it.userMessage(I18n.strings.operationFailed),
                                 )
                             },
                         )
@@ -480,7 +481,7 @@ private fun OneTimePlaintextDialog(
                     Text(
                         token.plaintext,
                         style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = LocalCodeFont.current,
                     )
                 }
                 Spacer(Modifier.height(8.dp))
