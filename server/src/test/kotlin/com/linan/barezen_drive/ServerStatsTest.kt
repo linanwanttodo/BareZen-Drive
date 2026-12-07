@@ -72,8 +72,11 @@ class ServerStatsTest {
         // Disk is measurable cross-platform from the storage dir.
         assertTrue(dto.diskTotalBytes > 0, "disk total must be positive")
         assertTrue(dto.diskFreeBytes in 0 until dto.diskTotalBytes, "disk free within total")
-        // CPU: first call may be -1 (no delta yet), second must be a percentage.
+        // CPU: the first call may be -1 (no delta yet). The service caches one
+        // shared sample per interval, so outwait the window before the second
+        // poll - a request inside it legitimately returns the same baseline.
         assertTrue(dto.cpuPercent in -1.0..100.0, "cpu percent range")
+        Thread.sleep(2_100)
         val res2 = client.get("/api/server/stats") { header(HttpHeaders.Authorization, auth) }
         val dto2 = json.decodeFromString<ServerStatsDto>(res2.bodyAsText())
         assertTrue(dto2.cpuPercent in 0.0..100.0, "second poll must yield a real percentage")
