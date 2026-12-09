@@ -8,7 +8,7 @@
 [![Repo](https://img.shields.io/badge/repo-GitHub-181717?logo=github)](https://github.com/linanwanttodo/BareZen-Drive)
 
 <p align="center">
-  <img src="docs/image/logo.png" width="520" alt="BareZen-Drive">
+  <img src="docs/image/logo.png" width="100%" alt="BareZen-Drive">
 </p>
 
 [English](README.md) | [简体中文](README.zh-CN.md)
